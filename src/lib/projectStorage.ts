@@ -106,7 +106,7 @@ export function parseProjectFile(raw: unknown): SavedProject {
       !Number.isInteger(p.gridW) || !Number.isInteger(p.gridH) ||
       (p.gridW as number) < 1 || (p.gridH as number) < 1 ||
       (p.gridW as number) * (p.gridH as number) > 90000 ||
-      ![11, 14, 16, 18].includes(p.fabric as number) || !validMode || !validFit || !validPalette ||
+      ![11, 14, 16, 18].some(value => value === p.fabric) || !validMode || !validFit || !validPalette ||
       !Array.isArray(p.cells) || p.cells.length !== (p.gridW as number) * (p.gridH as number) ||
       !Array.isArray(p.threads) || p.threads.length > 200) {
     throw new Error("В файле повреждены параметры схемы или не совпадает размер сетки.");
