@@ -32,3 +32,8 @@
 /* Pattern chart: precise stitch grid and coordinate frame */
 .chart-wrap{align-items:flex-start;justify-content:flex-start;background:#fff;padding:14px 8px;max-height:680px}
 .chart-render{border:0;max-width:none;object-fit:initial;background:#fff}
+
+.pdf-actions{display:flex;align-items:center;gap:8px}
+.pdf-style-label{display:flex;align-items:center;gap:6px;margin:0;font-size:10px;color:#777e72;white-space:nowrap}
+.pdf-style-label select{margin:0;padding:8px 26px 8px 9px;font-size:10px;max-width:145px}
+@media(max-width:560px){.result-head{align-items:flex-start;gap:8px;flex-wrap:wrap}.pdf-actions{width:100%;justify-content:flex-end}}
