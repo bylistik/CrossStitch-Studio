@@ -11,8 +11,8 @@ This document is the implementation checklist for the first reliable release.
 ## Milestones
 
 ### 1. Stabilize the existing application
-- [ ] Verify image loading, replacement, and cleanup.
-- [ ] Handle invalid and oversized files gracefully.
+- [x] Add supported-format and file-size validation; verify image loading and cleanup (automated/manual regression coverage still needed).
+- [x] Handle invalid and oversized files gracefully.
 - [ ] Prevent long image processing from freezing the interface.
 - [ ] Add progress and cancellation for long operations.
 - [ ] Verify mobile and desktop layouts.
@@ -20,7 +20,7 @@ This document is the implementation checklist for the first reliable release.
 - [x] Use perceptual distance when assigning image pixels to generated palette colors.
 
 ### 2. Improve chart generation
-- [ ] Add crop / contain / stretch modes.
+- [x] Add crop / contain / stretch modes.
 - [ ] Add rotation, mirroring, brightness, contrast, and saturation.
 - [ ] Improve palette clustering and detail preservation.
 - [ ] Add deterministic generation and regression fixtures.
@@ -33,11 +33,11 @@ This document is the implementation checklist for the first reliable release.
 - [ ] Show thread code, name, and stitch count.
 
 ### 4. My Threads inventory
-- [ ] Add manual thread entry and editing.
+- [x] Add manual thread entry and basic collection management.
 - [ ] Track skein count and estimated remaining amount.
-- [ ] Add photo import and candidate color recognition.
+- [x] Add photo import and manual color sampling; automatic skein recognition remains open.
 - [ ] Require user confirmation for uncertain thread matches.
-- [ ] Persist inventory locally and support export / import.
+- [x] Persist inventory locally and export collection JSON.\n- [ ] Add collection JSON import and richer editing.
 
 ### 5. Generate from owned threads
 - [ ] Strictly use owned colors in “My threads only” mode.
