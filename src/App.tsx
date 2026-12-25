@@ -140,7 +140,8 @@ function generate(){if(!source||busy)return;setBusy(true);setError("");window.se
  const symbols=palette.map((_,i)=>i<SYMBOLS.length?SYMBOLS[i]:String(Math.floor(i/SYMBOLS.length)+1)+SYMBOLS[i%SYMBOLS.length]);
  const matchColor=createColorMatcher(palette),raw:Cell[]=[];
  for(let i=0;i<img.data.length;i+=4){const match=matchColor({r:img.data[i],g:img.data[i+1],b:img.data[i+2]});const best=match?.index??0;raw.push({color:palette[best].hex,symbol:symbols[best]});}
- const simplified=simplifyLevel==="simple"?simplifyStitches(raw,gridW,gridH,preserveDetails,protect):raw;\n const next=removeIsolatedStitches(simplified,gridW,gridH,protect);
+ const simplified=simplifyLevel==="simple"?simplifyStitches(raw,gridW,gridH,preserveDetails,protect):raw;
+ const next=removeIsolatedStitches(simplified,gridW,gridH,protect);
  const counts=new Map<string,number>();next.forEach(cell=>counts.set(cell.color,(counts.get(cell.color)||0)+1));
  const used=palette.map((p,i)=>({color:p.hex,symbol:symbols[i],count:counts.get(p.hex)||0,name:p.name,code:p.code})).filter(t=>t.count>0).sort((a,b)=>b.count-a.count);
  cellsRef.current=next;setCells(next);setThreads(used);setUndoHistory([]);setRedoHistory([]);setSelectedColor(used[0]?.color||"");
