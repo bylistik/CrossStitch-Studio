@@ -37,7 +37,7 @@ export default function Projects({ onOpen }: { onOpen: (project: SavedProject) =
     if (!file) return;
     setError("");
     try {
-      if (file.size > 15 * 1024 * 1024) throw new Error("Файл слишком большой. Максимум — 15 МБ.");
+      if (file.size > 40 * 1024 * 1024) throw new Error("Файл слишком большой. Максимум — 40 МБ.");
       const parsed = parseProjectFile(JSON.parse(await file.text()));
       await saveProject(parsed);
       await refresh();
@@ -74,6 +74,6 @@ export default function Projects({ onOpen }: { onOpen: (project: SavedProject) =
           <button className="remove-thread" aria-label={`Удалить проект ${project.name}`} onClick={()=>remove(project.id)}><Trash2 size={16}/></button>
         </div>
       </article>)}</div>}
-    <p className="inventory-note">Файл .crossstitch.json содержит сетку, цвета, символы, параметры канвы и палитру. Исходная фотография в него не включается — её можно хранить отдельно.</p>
+    <p className="inventory-note">Файл .crossstitch.json содержит схему и, если фото было загружено, его встроенную копию. Файлы с фотографиями могут занимать больше места.</p>
   </section>;
 }

@@ -6,6 +6,7 @@ export type SavedProject = {
   createdAt: number;
   updatedAt: number;
   sourceName: string;
+  sourceImageDataUrl?: string;
   gridW: number;
   gridH: number;
   fabric: number;
@@ -105,11 +106,12 @@ export function parseProjectFile(raw: unknown): SavedProject {
   const validFit = p.fitMode === "cover" || p.fitMode === "contain" || p.fitMode === "stretch";
   const validPalette = p.paletteMode === "automatic" || p.paletteMode === "owned";
   const validSimplify = p.simplifyLevel === undefined || p.simplifyLevel === "detailed" || p.simplifyLevel === "simple";
+  const validSourceImage = p.sourceImageDataUrl === undefined || (typeof p.sourceImageDataUrl === "string" && p.sourceImageDataUrl.length <= 28000000 && /^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(p.sourceImageDataUrl));
   if (typeof p.name !== "string" || !p.name.trim() ||
       !Number.isInteger(p.gridW) || !Number.isInteger(p.gridH) ||
       (p.gridW as number) < 1 || (p.gridH as number) < 1 ||
       (p.gridW as number) * (p.gridH as number) > 90000 ||
-      ![11, 14, 16, 18].some(value => value === p.fabric) || !validMode || !validFit || !validPalette || !validSimplify || (p.preserveDetails !== undefined && typeof p.preserveDetails !== "boolean") ||
+      ![11, 14, 16, 18].some(value => value === p.fabric) || !validMode || !validFit || !validPalette || !validSimplify || !validSourceImage || (p.preserveDetails !== undefined && typeof p.preserveDetails !== "boolean") ||
       !Array.isArray(p.cells) || p.cells.length !== (p.gridW as number) * (p.gridH as number) ||
       !Array.isArray(p.threads) || p.threads.length > 200) {
     throw new Error("В файле повреждены параметры схемы или не совпадает размер сетки.");
@@ -135,6 +137,7 @@ export function parseProjectFile(raw: unknown): SavedProject {
     id: typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `imported-${now}`,
     name: p.name.trim().slice(0, 100), createdAt: now, updatedAt: now,
     sourceName: typeof p.sourceName === "string" ? p.sourceName.slice(0, 200) : "Импортированный проект",
+    ...(typeof p.sourceImageDataUrl === "string" ? { sourceImageDataUrl: p.sourceImageDataUrl } : {}),
     gridW: p.gridW as number, gridH: p.gridH as number, fabric: p.fabric as number,
     mode: p.mode as SavedProject["mode"], fitMode: p.fitMode as SavedProject["fitMode"],
     paletteMode: p.paletteMode as SavedProject["paletteMode"], simplifyLevel: p.simplifyLevel === "simple" ? "simple" : "detailed", preserveDetails: p.preserveDetails !== false, cells, threads
