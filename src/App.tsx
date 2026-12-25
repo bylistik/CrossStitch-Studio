@@ -95,64 +95,112 @@ export default function App(){
   if(!cells.length)return;
   const pdf=new jsPDF({orientation:"portrait",unit:"mm",format:"a4"});
   const pageW=pdf.internal.pageSize.getWidth(),pageH=pdf.internal.pageSize.getHeight();
-  const tileCols=50,tileRows=70;
+  const margin=12,tileCols=50,tileRows=70;
   const pagesX=Math.ceil(gridW/tileCols),pagesY=Math.ceil(gridH/tileRows);
-  let pageNumber=0;
+  const chartPages=pagesX*pagesY;
+  const legendRowsPerColumn=30,legendPages=Math.max(1,Math.ceil(active.length/(legendRowsPerColumn*2)));
+  const totalPages=1+chartPages+legendPages;
+  pdf.setProperties({title:"CrossStitch Studio Pattern",subject:`Embroidery chart ${gridW} x ${gridH}`,creator:"CrossStitch Studio"});
+  const heading=(title:string,subtitle:string)=>{
+   pdf.setTextColor(35);pdf.setFont("helvetica","bold");pdf.setFontSize(15);pdf.text(title,margin,15);
+   pdf.setFont("helvetica","normal");pdf.setFontSize(8);pdf.setTextColor(95);pdf.text(subtitle,margin,21);
+  };
+  const footer=(page:number,kind:string)=>{
+   pdf.setDrawColor(210);pdf.setLineWidth(.15);pdf.line(margin,pageH-10,pageW-margin,pageH-10);
+   pdf.setFont("helvetica","normal");pdf.setFontSize(7);pdf.setTextColor(105);
+   pdf.text(`CrossStitch Studio · ${kind}`,margin,pageH-6);
+   pdf.text(`Page ${page} / ${totalPages}`,pageW-margin,pageH-6,{align:"right"});
+  };
+  // Cover and assembly map.
+  heading("CrossStitch Studio — Pattern","Printable embroidery chart and thread key");
+  pdf.setFont("helvetica","bold");pdf.setFontSize(11);pdf.setTextColor(45);
+  pdf.text(`Grid: ${gridW} x ${gridH} stitches`,margin,34);
+  pdf.setFont("helvetica","normal");pdf.setFontSize(9);pdf.setTextColor(80);
+  pdf.text(`Fabric: Aida ${fabric} · Finished size: ${sizeCm.w} x ${sizeCm.h} cm`,margin,41);
+  pdf.text(`Colors: ${active.length} · Chart sheets: ${chartPages}`,margin,47);
+  pdf.setFont("helvetica","bold");pdf.setFontSize(10);pdf.setTextColor(45);
+  pdf.text("Sheet assembly map",margin,63);
+  const mapX=margin,mapY=70,mapW=pageW-2*margin,mapH=Math.min(105,mapW*pagesY/pagesX);
+  const mapCellW=mapW/pagesX,mapCellH=mapH/pagesY;
+  for(let py=0;py<pagesY;py++)for(let px=0;px<pagesX;px++){
+   const x=mapX+px*mapCellW,y=mapY+py*mapCellH;
+   pdf.setFillColor(242,244,238);pdf.setDrawColor(105);pdf.setLineWidth(.25);
+   pdf.rect(x,y,mapCellW,mapCellH,"FD");
+   pdf.setFont("helvetica","bold");pdf.setFontSize(Math.max(6,Math.min(10,Math.min(mapCellW,mapCellH)*.45)));
+   pdf.setTextColor(55);pdf.text(String(1+py*pagesX+px),x+mapCellW/2,y+mapCellH/2,{align:"center"});
+   pdf.setFont("helvetica","normal");pdf.setFontSize(5);pdf.setTextColor(90);
+   pdf.text(`${px*tileCols+1}-${Math.min(gridW,(px+1)*tileCols)}`,x+mapCellW/2,y+mapCellH-2,{align:"center"});
+  }
+  pdf.setFont("helvetica","normal");pdf.setFontSize(8);pdf.setTextColor(85);
+  pdf.text("Read sheets left to right, then top to bottom. Match sheet numbers to the map.",margin,mapY+mapH+10);
+  pdf.text("Every sheet repeats its stitch coordinates so neighboring sections can be aligned.",margin,mapY+mapH+16);
+  footer(1,"Assembly map");
+  // Chart sheets.
+  let page=1;
   for(let pageY=0;pageY<pagesY;pageY++){
    for(let pageX=0;pageX<pagesX;pageX++){
-    if(pageNumber>0)pdf.addPage();
-    pageNumber++;
+    pdf.addPage();page++;
     const startX=pageX*tileCols,startY=pageY*tileRows;
     const cols=Math.min(tileCols,gridW-startX),rows=Math.min(tileRows,gridH-startY);
-    const cell=Math.min((pageW-24)/cols,(pageH-48)/rows,3);
-    const ox=(pageW-cols*cell)/2,oy=34;
-    pdf.setFont("helvetica","bold");pdf.setFontSize(13);
-    pdf.text("CrossStitch Studio — Pattern",12,13);
-    pdf.setFont("helvetica","normal");pdf.setFontSize(8);
-    pdf.text(`Chart page ${pageNumber} · Section ${pageX+1}/${pagesX}, ${pageY+1}/${pagesY}`,12,19);
-    pdf.text(`Columns ${startX+1}-${startX+cols} · Rows ${startY+1}-${startY+rows} · Grid ${gridW} × ${gridH}`,12,24);
-    pdf.text(`Aida ${fabric} · ${sizeCm.w} × ${sizeCm.h} cm · Align pages by coordinates`,12,29);
+    const chartTop=37,chartBottom=pageH-19,chartLeft=margin+7,chartRight=pageW-margin-2;
+    const cell=Math.min((chartRight-chartLeft)/cols,(chartBottom-chartTop)/rows,3.15);
+    const ox=chartLeft+(chartRight-chartLeft-cols*cell)/2,oy=chartTop;
+    heading(`Chart sheet ${pageX+1}-${pageY+1}`,`Columns ${startX+1}-${startX+cols} · Rows ${startY+1}-${startY+rows} · Grid ${gridW} x ${gridH}`);
+    pdf.setFont("helvetica","normal");pdf.setFontSize(7);pdf.setTextColor(90);
+    pdf.text(`Aida ${fabric} · ${sizeCm.w} x ${sizeCm.h} cm · Section ${pageX+1}/${pagesX}, ${pageY+1}/${pagesY}`,margin,27);
     for(let y=0;y<rows;y++){
      for(let x=0;x<cols;x++){
       const q=cells[(startY+y)*gridW+startX+x];
       const rgb=[1,3,5].map(k=>parseInt(q.color.slice(k,k+2),16));
-      pdf.setFillColor(rgb[0],rgb[1],rgb[2]);
-      pdf.rect(ox+x*cell,oy+y*cell,cell,cell,"F");
-      if(mode!=="color"&&q.symbol&&cell>=1.15){
+      pdf.setFillColor(rgb[0],rgb[1],rgb[2]);pdf.rect(ox+x*cell,oy+y*cell,cell,cell,"F");
+      if(q.symbol&&cell>=1.35){
        const luminance=(rgb[0]*299+rgb[1]*587+rgb[2]*114)/1000;
-       pdf.setTextColor(luminance>145?25:255);
-       pdf.setFont("helvetica","normal");
-       pdf.setFontSize(q.symbol.length>1?Math.max(4,cell*1.45):Math.max(5,cell*2));
-       pdf.text(q.symbol,ox+x*cell+cell*.2,oy+y*cell+cell*.72);
+       pdf.setTextColor(luminance>150?20:255);
+       pdf.setFont("helvetica","bold");
+       pdf.setFontSize(q.symbol.length>1?Math.max(4,cell*1.25):Math.max(5,cell*1.8));
+       pdf.text(q.symbol,ox+x*cell+cell/2,oy+y*cell+cell*.69,{align:"center"});
       }
      }
     }
-    // Fine stitch grid, with stronger 10-stitch guides.
-    pdf.setDrawColor(205);pdf.setLineWidth(.07);
+    // Light grid on every stitch; bold guide every ten stitches.
+    pdf.setDrawColor(195);pdf.setLineWidth(.07);
     for(let x=0;x<=cols;x++)pdf.line(ox+x*cell,oy,ox+x*cell,oy+rows*cell);
     for(let y=0;y<=rows;y++)pdf.line(ox,oy+y*cell,ox+cols*cell,oy+y*cell);
-    pdf.setDrawColor(95);pdf.setLineWidth(.22);
+    pdf.setDrawColor(75);pdf.setLineWidth(.24);
     for(let x=0;x<=cols;x++)if((startX+x)%10===0||x===cols)pdf.line(ox+x*cell,oy,ox+x*cell,oy+rows*cell);
     for(let y=0;y<=rows;y++)if((startY+y)%10===0||y===rows)pdf.line(ox,oy+y*cell,ox+cols*cell,oy+y*cell);
-    // Coordinate labels on every ten stitches.
-    pdf.setFont("helvetica","normal");pdf.setFontSize(6);pdf.setTextColor(65);
+    // Coordinate labels follow the global chart, not each sheet's local origin.
+    pdf.setFont("helvetica","normal");pdf.setFontSize(6);pdf.setTextColor(55);
     for(let x=0;x<=cols;x++)if((startX+x)%10===0)pdf.text(String(startX+x),ox+x*cell,oy-2,{align:"center"});
     for(let y=0;y<=rows;y++)if((startY+y)%10===0)pdf.text(String(startY+y),ox-3,oy+y*cell+1,{align:"right"});
+    // Registration ticks outside the chart boundary.
+    pdf.setDrawColor(75);pdf.setLineWidth(.25);
+    pdf.line(ox-2,oy,ox+2,oy);pdf.line(ox,oy-2,ox,oy+2);
+    pdf.line(ox+cols*cell-2,oy+rows*cell,ox+cols*cell+2,oy+rows*cell);
+    pdf.line(ox+cols*cell,oy+rows*cell-2,ox+cols*cell,oy+rows*cell+2);
+    footer(page,`Chart ${pageX+1}-${pageY+1} · stitch coordinates are global`);
    }
   }
-  pdf.addPage();pageNumber++;
-  pdf.setFont("helvetica","bold");pdf.setFontSize(15);pdf.text("Thread legend",12,16);
-  pdf.setFont("helvetica","normal");pdf.setFontSize(8);
-  pdf.text(`Grid ${gridW} × ${gridH} stitches · ${active.length} colors · Aida ${fabric}`,12,22);
-  let yy=32;
-  active.forEach(t=>{
-   if(yy>pageH-14){pdf.addPage();pageNumber++;yy=18;}
-   const rgb=[1,3,5].map(k=>parseInt(t.color.slice(k,k+2),16));
-   pdf.setFillColor(rgb[0],rgb[1],rgb[2]);pdf.rect(13,yy-4,6,6,"F");
-   pdf.setTextColor(25);pdf.setFontSize(9);
-   pdf.text(`${t.symbol}   ${t.code||t.color.toUpperCase()}   —   ${t.count.toLocaleString("en-US")} stitches`,23,yy);
-   yy+=8;
-  });
+  // Compact two-column thread key with predictable pagination.
+  let legendIndex=0;
+  for(let legendPage=0;legendPage<legendPages;legendPage++){
+   pdf.addPage();page++;
+   heading("Thread key",`Grid ${gridW} x ${gridH} stitches · ${active.length} colors · Aida ${fabric}`);
+   const colWidth=(pageW-2*margin-10)/2;
+   for(let col=0;col<2;col++){
+    for(let row=0;row<legendRowsPerColumn;row++){
+     if(legendIndex>=active.length)break;
+     const t=active[legendIndex++],x=margin+col*(colWidth+10),y=33+row*7.2;
+     const rgb=[1,3,5].map(k=>parseInt(t.color.slice(k,k+2),16));
+     pdf.setFillColor(rgb[0],rgb[1],rgb[2]);pdf.setDrawColor(160);pdf.rect(x,y-4.1,5.5,5.5,"FD");
+     pdf.setTextColor(30);pdf.setFont("helvetica","bold");pdf.setFontSize(8);pdf.text(t.symbol,x+8,y,{maxWidth:8});
+     pdf.setFont("helvetica","normal");pdf.setFontSize(7);pdf.setTextColor(65);
+     pdf.text(t.code||t.color.toUpperCase(),x+17,y);
+     pdf.setTextColor(90);pdf.text(`${t.count.toLocaleString("en-US")} st.`,x+colWidth,y,{align:"right"});
+    }
+   }
+   footer(page,"Thread key · symbol / color / stitch count");
+  }
   pdf.save("crossstitch-pattern.pdf");
  }
  return <div className="app"><header><div className="brand"><div className="brand-icon"><Scissors size={21}/></div><div><strong>CrossStitch <span>Studio</span></strong><small>ПРЕВРАТИТЕ ФОТО В СХЕМУ</small></div></div><div className="header-actions"><nav className="main-nav" aria-label="Основная навигация"><button className={view==="create"?"active":""} onClick={()=>setView("create")}>Создать схему</button><button className={view==="inventory"?"active":""} onClick={()=>setView("inventory")}>Мои нитки</button><button className={view==="projects"?"active":""} onClick={()=>setView("projects")}>Мои проекты</button></nav><div className="header-note"><span className="dot"/> Обработка в браузере · Файлы не отправляются на сервер</div></div></header>
