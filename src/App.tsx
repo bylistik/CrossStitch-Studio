@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { Upload, Image as ImageIcon, Grid3X3, Download, Scissors, Pencil, Eraser, Undo2, Redo2 } from "lucide-react";
 import { jsPDF } from "jspdf";
 import { createColorMatcher } from "./lib/color";
+import { cleanRareStitches } from "./lib/stitchCleanup";
 import { estimateFlossUsage } from "./lib/materials";
 import Inventory from "./components/Inventory";
 import Projects from "./components/Projects";
@@ -58,29 +59,6 @@ async function loadSubjectModel():Promise<CocoModel>{
   return window.cocoSsd.load({base:"lite_mobilenet_v2"});
  })().catch(error=>{cocoModelPromise=null;throw error;});
  return cocoModelPromise;
-}
-
-function removeIsolatedStitches(cells:Cell[],width:number,height:number,protectedCells?:Uint8Array):Cell[]{
- const result=cells.map(cell=>({...cell}));
- const rgb=(hex:string)=>({r:parseInt(hex.slice(1,3),16),g:parseInt(hex.slice(3,5),16),b:parseInt(hex.slice(5,7),16)});
- const distance=(a:string,b:string)=>{const x=rgb(a),y=rgb(b);return Math.hypot(x.r-y.r,x.g-y.g,x.b-y.b);};
- for(let y=0;y<height;y++)for(let x=0;x<width;x++){
-  const index=y*width+x,current=cells[index];
-  if(protectedCells?.[index])continue;
-  let sameNearby=false;
-  const surrounding=new Map<string,{count:number;cell:Cell}>();
-  for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
-   if(!dx&&!dy)continue;
-   const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=width||ny>=height)continue;
-   const neighbor=cells[ny*width+nx];
-   if(neighbor.color===current.color){sameNearby=true;continue;}
-   const entry=surrounding.get(neighbor.color)||{count:0,cell:neighbor};entry.count++;surrounding.set(neighbor.color,entry);
-  }
-  if(sameNearby||surrounding.size===0)continue;
-  const replacement=[...surrounding.values()].sort((a,b)=>b.count-a.count||distance(current.color,a.cell.color)-distance(current.color,b.cell.color))[0];
-  if(replacement)result[index]={color:replacement.cell.color,symbol:replacement.cell.symbol};
- }
- return result;
 }
 
 function simplifyStitches(cells:Cell[],width:number,height:number,preserveDetails:boolean,protectedCells?:Uint8Array):Cell[]{
@@ -141,7 +119,7 @@ function generate(){if(!source||busy)return;setBusy(true);setError("");window.se
  const matchColor=createColorMatcher(palette),raw:Cell[]=[];
  for(let i=0;i<img.data.length;i+=4){const match=matchColor({r:img.data[i],g:img.data[i+1],b:img.data[i+2]});const best=match?.index??0;raw.push({color:palette[best].hex,symbol:symbols[best]});}
  const simplified=simplifyLevel==="simple"?simplifyStitches(raw,gridW,gridH,preserveDetails,protect):raw;
- const next=removeIsolatedStitches(simplified,gridW,gridH,protect);
+ const next=cleanRareStitches(simplified,gridW,gridH,protect);
  const counts=new Map<string,number>();next.forEach(cell=>counts.set(cell.color,(counts.get(cell.color)||0)+1));
  const used=palette.map((p,i)=>({color:p.hex,symbol:symbols[i],count:counts.get(p.hex)||0,name:p.name,code:p.code})).filter(t=>t.count>0).sort((a,b)=>b.count-a.count);
  cellsRef.current=next;setCells(next);setThreads(used);setUndoHistory([]);setRedoHistory([]);setSelectedColor(used[0]?.color||"");
