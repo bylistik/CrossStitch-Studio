@@ -44,7 +44,7 @@ export default function App(){
  function ownedMetersForColor(hex:string):number{
   try{const parsed:unknown=JSON.parse(localStorage.getItem("crossstitch-studio.threads.v1")||"[]");if(!Array.isArray(parsed))return 0;return parsed.reduce((sum:number,item:any)=>{if(typeof item?.color!=="string"||item.color.toLowerCase()!==hex.toLowerCase())return sum;const skeins=Number.isFinite(item.skeins)?Math.max(0,Number(item.skeins)):0;const remaining=Number.isFinite(item.remaining)?Math.max(0,Math.min(100,Number(item.remaining))):100;return sum+skeins*skeinLengthM*6*remaining/100;},0);}catch{return 0;}
  }
- const materialRows=useMemo(()=>active.map(t=>{const estimate=estimateFlossUsage(t.count,strands,cmPerStitch,skeinLengthM);const availableMeters=ownedMetersForColor(t.color);const availableSkeins=availableMeters/(skeinLengthM*6);return {...t,...estimate,availableMeters,availableSkeins,shortageMeters:Math.max(0,estimate.requiredMeters-availableMeters)};}),[threads,strands,cmPerStitch,skeinLengthM]);
+ const materialRows=useMemo(()=>active.map(t=>{const estimate=estimateFlossUsage(t.count,strands,cmPerStitch,skeinLengthM);const availableMeters=ownedMetersForColor(t.color);const availableSkeins=availableMeters/(skeinLengthM*6);return {...t,...estimate,availableMeters,availableSkeins,shortageMeters:Math.max(0,estimate.requiredMeters-availableMeters)};}),[threads,strands,cmPerStitch,skeinLengthM,view]);
  async function saveCurrentProject(){
   if(!cells.length){setSaveStatus("Сначала создайте схему.");return;}
   if(!projectName.trim()){setSaveStatus("Введите название проекта.");return;}

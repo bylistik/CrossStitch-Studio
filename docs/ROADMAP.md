@@ -55,8 +55,8 @@ This document is the implementation checklist for the first reliable release.
 
 ### 7. Material estimates
 - [ ] Count stitches per color.
-- [ ] Estimate floss usage using configurable assumptions.
-- [ ] Estimate skein requirements and fabric dimensions.
+- [x] Estimate floss usage using configurable strand count, per-stitch length, skein length, and current inventory balance.
+- [x] Estimate skein requirements and fabric dimensions (fabric margins remain open).
 - [ ] Export a shopping list.
 
 ### 8. Print and export
@@ -79,6 +79,7 @@ This document is the implementation checklist for the first reliable release.
 - [ ] Polish responsive layouts and onboarding.
 
 ## Current limitations to keep visible
+- Floss consumption is an adjustable estimate, not a guaranteed quantity. Stock matching currently requires an exact HEX color match.
 - The owned-thread mode currently limits the palette to colors in the inventory, but does not yet calculate whether the remaining thread quantity is sufficient.
 - Photo support in the inventory is manual color sampling, not automatic detection of separate skeins.
 - DMC codes entered by the user are not independently validated; a verified catalog is still required.
