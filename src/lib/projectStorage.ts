@@ -12,6 +12,8 @@ export type SavedProject = {
   mode: "both" | "color" | "symbol";
   fitMode: "cover" | "contain" | "stretch";
   paletteMode: "automatic" | "owned";
+  simplifyLevel?: "detailed" | "simple";
+  preserveDetails?: boolean;
   cells: SavedCell[];
   threads: SavedThread[];
 };
@@ -102,11 +104,12 @@ export function parseProjectFile(raw: unknown): SavedProject {
   const validMode = p.mode === "both" || p.mode === "color" || p.mode === "symbol";
   const validFit = p.fitMode === "cover" || p.fitMode === "contain" || p.fitMode === "stretch";
   const validPalette = p.paletteMode === "automatic" || p.paletteMode === "owned";
+  const validSimplify = p.simplifyLevel === undefined || p.simplifyLevel === "detailed" || p.simplifyLevel === "simple";
   if (typeof p.name !== "string" || !p.name.trim() ||
       !Number.isInteger(p.gridW) || !Number.isInteger(p.gridH) ||
       (p.gridW as number) < 1 || (p.gridH as number) < 1 ||
       (p.gridW as number) * (p.gridH as number) > 90000 ||
-      ![11, 14, 16, 18].some(value => value === p.fabric) || !validMode || !validFit || !validPalette ||
+      ![11, 14, 16, 18].some(value => value === p.fabric) || !validMode || !validFit || !validPalette || !validSimplify || (p.preserveDetails !== undefined && typeof p.preserveDetails !== "boolean") ||
       !Array.isArray(p.cells) || p.cells.length !== (p.gridW as number) * (p.gridH as number) ||
       !Array.isArray(p.threads) || p.threads.length > 200) {
     throw new Error("В файле повреждены параметры схемы или не совпадает размер сетки.");
@@ -134,6 +137,6 @@ export function parseProjectFile(raw: unknown): SavedProject {
     sourceName: typeof p.sourceName === "string" ? p.sourceName.slice(0, 200) : "Импортированный проект",
     gridW: p.gridW as number, gridH: p.gridH as number, fabric: p.fabric as number,
     mode: p.mode as SavedProject["mode"], fitMode: p.fitMode as SavedProject["fitMode"],
-    paletteMode: p.paletteMode as SavedProject["paletteMode"], cells, threads
+    paletteMode: p.paletteMode as SavedProject["paletteMode"], simplifyLevel: p.simplifyLevel === "simple" ? "simple" : "detailed", preserveDetails: p.preserveDetails !== false, cells, threads
   };
 }

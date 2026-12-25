@@ -37,3 +37,7 @@
 .pdf-style-label{display:flex;align-items:center;gap:6px;margin:0;font-size:10px;color:#777e72;white-space:nowrap}
 .pdf-style-label select{margin:0;padding:8px 26px 8px 9px;font-size:10px;max-width:145px}
 @media(max-width:560px){.result-head{align-items:flex-start;gap:8px;flex-wrap:wrap}.pdf-actions{width:100%;justify-content:flex-end}}
+
+.detail-check{display:grid!important;grid-template-columns:16px 1fr;align-items:start;column-gap:8px;padding:10px 11px;background:#f8f8f3;border:1px solid #e8e8df;border-radius:8px;font-size:10px!important;line-height:1.45}
+.detail-check input{width:14px;height:14px;margin:1px 0 0;accent-color:#667d5d}
+.detail-check small{grid-column:2;font-size:9px;color:#8a9084}
