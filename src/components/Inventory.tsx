@@ -62,6 +62,7 @@ export default function Inventory() {
   const [skeins, setSkeins] = useState(1);
   const [remaining, setRemaining] = useState(100);
   const [error, setError] = useState("");
+  const importRef = useRef<HTMLInputElement>(null);
   const photoRef = useRef<HTMLImageElement>(null);
 
   useEffect(() => {
@@ -117,6 +118,41 @@ export default function Inventory() {
     setName(""); setCode(""); setSkeins(1); setRemaining(100); setError("");
   }
 
+  async function importCollection(file?: File) {
+    if (!file) return;
+    if (file.size > 1024 * 1024) { setError("Файл коллекции не должен превышать 1 МБ."); return; }
+    try {
+      const parsed: unknown = JSON.parse(await file.text());
+      if (!Array.isArray(parsed)) throw new Error("В файле должен находиться список ниток.");
+      const imported: ThreadItem[] = parsed.map((item, index) => {
+        if (!item || typeof item !== "object") throw new Error("Некорректная запись в файле.");
+        const row = item as Partial<ThreadItem>;
+        if (typeof row.color !== "string" || !/^#[0-9a-f]{6}$/i.test(row.color)) throw new Error("В файле найден некорректный цвет.");
+        return {
+          id: makeId(),
+          name: typeof row.name === "string" && row.name.trim() ? row.name.trim() : `Импортированный оттенок ${index + 1}`,
+          color: row.color,
+          code: typeof row.code === "string" ? row.code : "",
+          skeins: Number.isFinite(row.skeins) ? Math.max(1, Math.min(999, Number(row.skeins))) : 1,
+          remaining: Number.isFinite(row.remaining) ? Math.max(0, Math.min(100, Number(row.remaining))) : 100,
+        };
+      });
+      setThreads(current => [...current, ...imported]);
+      setError("");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Не удалось импортировать коллекцию.");
+    }
+  }
+
+  function exportCsv() {
+    const quote = (value: string | number) => `"${String(value).replace(/"/g, '""')}"`;
+    const rows = [["Название", "Номер", "Цвет HEX", "Мотков", "Остаток %"], ...threads.map(t => [t.name, t.code, t.color, t.skeins, t.remaining])];
+    const csv = "\\uFEFF" + rows.map(row => row.map(quote).join(";")).join("\\r\\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a"); a.href = url; a.download = "crossstitch-threads.csv"; a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   const totalSkeins = threads.reduce((sum, item) => sum + item.skeins, 0);
 
   return <section className="inventory-page">
@@ -148,11 +184,11 @@ export default function Inventory() {
       </section>
       <section className="panel inventory-list-panel">
         <div className="result-head"><div className="panel-title"><span>02</span><h2>Моя коллекция</h2></div>
-          {threads.length>0&&<button className="export" onClick={()=>{const blob=new Blob([JSON.stringify(threads,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="crossstitch-threads.json";a.click();URL.revokeObjectURL(url);}}>Экспорт JSON</button>}
+          <div className="inventory-actions"><input ref={importRef} type="file" accept="application/json,.json" hidden onChange={e=>{importCollection(e.target.files?.[0]);e.currentTarget.value="";}}/><button className="export" onClick={()=>importRef.current?.click()}>Импорт JSON</button>{threads.length>0&&<><button className="export" onClick={()=>{const blob=new Blob([JSON.stringify(threads,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="crossstitch-threads.json";a.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000);}}>Экспорт JSON</button><button className="export" onClick={exportCsv}>CSV</button></>}</div>
         </div>
         {threads.length===0?<div className="inventory-empty"><div className="empty-art"><Camera size={30}/></div><h3>Коллекция пока пуста</h3><p>Добавьте первый оттенок вручную или выберите его на фотографии ниток.</p></div>:
           <div className="inventory-items">{threads.map(item=><div className="inventory-item" key={item.id}>
-            <i style={{background:item.color}}/><div className="inventory-item-main"><strong>{item.name}</strong><small>{item.code||item.color.toUpperCase()} · {item.skeins} мот.</small><div className="inventory-progress"><span style={{width:`${item.remaining}%`}}/></div><small>Остаток: {item.remaining}%</small></div>
+            <i style={{background:item.color}}/><div className="inventory-item-main"><strong>{item.name}</strong><small>{item.code||item.color.toUpperCase()}</small><div className="inventory-inline-fields"><label>Мотков<input type="number" min="1" max="999" value={item.skeins} onChange={e=>setThreads(current=>current.map(t=>t.id===item.id?{...t,skeins:Math.max(1,Math.min(999,Number(e.target.value)||1))}:t))}/></label><label>Остаток %<input type="number" min="0" max="100" value={item.remaining} onChange={e=>setThreads(current=>current.map(t=>t.id===item.id?{...t,remaining:Math.max(0,Math.min(100,Number(e.target.value)||0))}:t))}/></label></div><div className="inventory-progress"><span style={{width:`${item.remaining}%`}}/></div></div>
             <button className="remove-thread" aria-label={`Удалить ${item.name}`} onClick={()=>setThreads(current=>current.filter(t=>t.id!==item.id))}><Trash2 size={16}/></button>
           </div>)}</div>}
         <p className="inventory-note">Пока это личный список оттенков. Автоматическое распознавание отдельных мотков и сопоставление с проверенным каталогом DMC будут добавлены следующим этапом.</p>
