@@ -147,7 +147,7 @@ export default function Inventory() {
   function exportCsv() {
     const quote = (value: string | number) => `"${String(value).replace(/"/g, '""')}"`;
     const rows = [["Название", "Номер", "Цвет HEX", "Мотков", "Остаток %"], ...threads.map(t => [t.name, t.code, t.color, t.skeins, t.remaining])];
-    const csv = "\\uFEFF" + rows.map(row => row.map(quote).join(";")).join("\\r\\n");
+    const csv = "\uFEFF" + rows.map(row => row.map(quote).join(";")).join("\r\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a"); a.href = url; a.download = "crossstitch-threads.csv"; a.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
