@@ -1,0 +1,80 @@
+# CrossStitch Studio — Development Roadmap
+
+This document is the implementation checklist for the first reliable release.
+
+## Product principles
+- Correctness and stability before visual polish.
+- User photos stay in the browser unless the user explicitly chooses otherwise.
+- Approximate color recognition must never be presented as a verified thread code.
+- A feature is complete only after implementation, build verification, and practical testing.
+
+## Milestones
+
+### 1. Stabilize the existing application
+- [ ] Verify image loading, replacement, and cleanup.
+- [ ] Handle invalid and oversized files gracefully.
+- [ ] Prevent long image processing from freezing the interface.
+- [ ] Add progress and cancellation for long operations.
+- [ ] Verify mobile and desktop layouts.
+- [x] Add a reusable CIE Lab / Delta E color utility.
+- [x] Use perceptual distance when assigning image pixels to generated palette colors.
+
+### 2. Improve chart generation
+- [ ] Add crop / contain / stretch modes.
+- [ ] Add rotation, mirroring, brightness, contrast, and saturation.
+- [ ] Improve palette clustering and detail preservation.
+- [ ] Add deterministic generation and regression fixtures.
+- [ ] Add clear chart-size and stitch-count validation.
+
+### 3. Verified thread catalog
+- [ ] Add a traceable DMC catalog with source metadata.
+- [ ] Keep verified catalog values separate from approximate image colors.
+- [ ] Match generated colors to catalog colors using perceptual distance.
+- [ ] Show thread code, name, and stitch count.
+
+### 4. My Threads inventory
+- [ ] Add manual thread entry and editing.
+- [ ] Track skein count and estimated remaining amount.
+- [ ] Add photo import and candidate color recognition.
+- [ ] Require user confirmation for uncertain thread matches.
+- [ ] Persist inventory locally and support export / import.
+
+### 5. Generate from owned threads
+- [ ] Strictly use owned colors in “My threads only” mode.
+- [ ] Add “minimum additional purchases” mode.
+- [ ] Add “best visual quality” mode.
+- [ ] Report missing colors and suggested substitutions.
+- [ ] Recalculate chart and inventory requirements after substitutions.
+
+### 6. Chart editor
+- [ ] Zoom, pan, coordinates, and grid controls.
+- [ ] Draw, erase, recolor, fill, select, copy, and move.
+- [ ] Undo / redo.
+- [ ] Persist edits.
+
+### 7. Material estimates
+- [ ] Count stitches per color.
+- [ ] Estimate floss usage using configurable assumptions.
+- [ ] Estimate skein requirements and fabric dimensions.
+- [ ] Export a shopping list.
+
+### 8. Print and export
+- [ ] Multi-page A4 / A3 PDF.
+- [ ] Color and symbol-only chart modes.
+- [ ] Thread legend with codes and stitch counts.
+- [ ] Page numbering, coordinates, and alignment marks.
+- [ ] CSV materials export.
+- [ ] Verify that no chart cells are clipped or omitted.
+
+### 9. Projects
+- [ ] Create, rename, duplicate, reopen, and delete projects.
+- [ ] Autosave and recover local work.
+- [ ] Export and import portable project files.
+
+### 10. Discovery and polish
+- [ ] Suggest project ideas that fit the owned palette.
+- [ ] Add accessibility, language, and theme options.
+- [ ] Polish responsive layouts and onboarding.
+
+## Release gate
+The first release is ready only when a user can create a chart from a photo, match it to verified thread colors, manage owned skeins, generate using only owned threads, estimate materials, edit and save a project, and print a complete multi-page PDF.
