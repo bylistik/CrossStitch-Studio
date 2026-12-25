@@ -61,3 +61,35 @@ export function nearestColor<T extends ColorCandidate>(
     deltaE: bestDistance,
   };
 }
+
+/** Build a fast matcher that converts the palette to Lab only once. */
+export function createColorMatcher<T extends ColorCandidate>(
+  candidates: T[],
+): (source: RGB) => { color: T; index: number; deltaE: number } | null {
+  const prepared = candidates.map((color, index) => ({
+    color,
+    index,
+    lab: rgbToLab(color),
+  }));
+
+  return (source: RGB) => {
+    if (prepared.length === 0) return null;
+    const lab = rgbToLab(source);
+    let best = prepared[0];
+    let bestDistance = Number.POSITIVE_INFINITY;
+
+    for (const candidate of prepared) {
+      const distance = Math.hypot(
+        lab[0] - candidate.lab[0],
+        lab[1] - candidate.lab[1],
+        lab[2] - candidate.lab[2],
+      );
+      if (distance < bestDistance) {
+        best = candidate;
+        bestDistance = distance;
+      }
+    }
+
+    return { color: best.color, index: best.index, deltaE: bestDistance };
+  };
+}
