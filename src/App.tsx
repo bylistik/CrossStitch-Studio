@@ -35,11 +35,11 @@ function quantize(data: Uint8ClampedArray, maxColors:number): PaletteColor[] {
   return centers.map(c=>({r:Math.round(c[0]),g:Math.round(c[1]),b:Math.round(c[2]),hex:"#"+c.map(v=>Math.round(v).toString(16).padStart(2,"0")).join("")}));
 }
 export default function App(){
- const [view,setView]=useState<"create"|"inventory"|"projects">("create"); const [projectName,setProjectName]=useState("Моя вышивка"); const [currentProject,setCurrentProject]=useState<{id:string;createdAt:number}|null>(null); const [saveStatus,setSaveStatus]=useState(""); const [fileUrl,setFileUrl]=useState<string>(""); const [fileName,setFileName]=useState(""); const [gridW,setGridW]=useState(150); const [gridH,setGridH]=useState(200); const [maxColors,setMaxColors]=useState(24); const [fabric,setFabric]=useState(14); const [mode,setMode]=useState<"both"|"color"|"symbol">("both"); const [cells,setCells]=useState<Cell[]>([]); const [threads,setThreads]=useState<Thread[]>([]); const [source,setSource]=useState<HTMLImageElement|null>(null); const [busy,setBusy]=useState(false); const [tab,setTab]=useState<"chart"|"preview">("chart"); const [fitMode,setFitMode]=useState<"cover"|"contain"|"stretch">("cover"); const [paletteMode,setPaletteMode]=useState<"automatic"|"owned">("automatic"); const [strands,setStrands]=useState(2); const [cmPerStitch,setCmPerStitch]=useState(2); const [skeinLengthM,setSkeinLengthM]=useState(8); const [error,setError]=useState(""); const [editorEnabled,setEditorEnabled]=useState(false); const [selectedColor,setSelectedColor]=useState(""); const [undoHistory,setUndoHistory]=useState<Cell[][]>([]); const [redoHistory,setRedoHistory]=useState<Cell[][]>([]); const inputRef=useRef<HTMLInputElement>(null);
+ const [view,setView]=useState<"create"|"inventory"|"projects">("create"); const [projectName,setProjectName]=useState("Моя вышивка"); const [currentProject,setCurrentProject]=useState<{id:string;createdAt:number}|null>(null); const [saveStatus,setSaveStatus]=useState(""); const [fileUrl,setFileUrl]=useState<string>(""); const [fileName,setFileName]=useState(""); const [gridW,setGridW]=useState(150); const [gridH,setGridH]=useState(200); const [maxColors,setMaxColors]=useState(24); const [fabric,setFabric]=useState(14); const [mode,setMode]=useState<"both"|"color"|"symbol">("both"); const [cells,setCells]=useState<Cell[]>([]); const cellsRef=useRef<Cell[]>([]); const [threads,setThreads]=useState<Thread[]>([]); const [source,setSource]=useState<HTMLImageElement|null>(null); const [busy,setBusy]=useState(false); const [tab,setTab]=useState<"chart"|"preview">("chart"); const [fitMode,setFitMode]=useState<"cover"|"contain"|"stretch">("cover"); const [paletteMode,setPaletteMode]=useState<"automatic"|"owned">("automatic"); const [strands,setStrands]=useState(2); const [cmPerStitch,setCmPerStitch]=useState(2); const [skeinLengthM,setSkeinLengthM]=useState(8); const [error,setError]=useState(""); const [editorEnabled,setEditorEnabled]=useState(false); const [selectedColor,setSelectedColor]=useState(""); const [undoHistory,setUndoHistory]=useState<Cell[][]>([]); const [redoHistory,setRedoHistory]=useState<Cell[][]>([]); const inputRef=useRef<HTMLInputElement>(null);
  const sizeCm=useMemo(()=>({w:(gridW*2.54/fabric).toFixed(1),h:(gridH*2.54/fabric).toFixed(1)}),[gridW,gridH,fabric]);
  useEffect(()=>()=>{if(fileUrl)URL.revokeObjectURL(fileUrl);},[fileUrl]);
  async function onFile(file?:File){if(!file)return;setError("");const allowed=["image/jpeg","image/png","image/webp"];if(!allowed.includes(file.type)){setError("Поддерживаются только JPG, PNG и WebP.");return;}if(file.size>20*1024*1024){setError("Файл слишком большой. Максимальный размер — 20 МБ.");return;}const url=URL.createObjectURL(file);const img=new Image();img.onload=()=>{if(img.width*img.height>40000000){URL.revokeObjectURL(url);setError("Изображение слишком большое. Максимум — 40 мегапикселей.");return;}setSource(img);setFileUrl(url);setFileName(file.name);setCells([]);setThreads([]);};img.onerror=()=>{URL.revokeObjectURL(url);setError("Не удалось открыть изображение. Попробуйте другой файл.");};img.src=url;}
- function generate(){if(!source||busy)return;setBusy(true);setError("");window.setTimeout(()=>{try{const c=document.createElement("canvas");c.width=gridW;c.height=gridH;const ctx=c.getContext("2d",{willReadFrequently:true});if(!ctx)throw new Error("Браузер не смог создать рабочую область изображения.");ctx.fillStyle="#ffffff";ctx.fillRect(0,0,gridW,gridH);const scale=fitMode==="stretch"?0:fitMode==="contain"?Math.min(gridW/source.width,gridH/source.height):Math.max(gridW/source.width,gridH/source.height);const sw=fitMode==="stretch"?gridW:source.width*scale;const sh=fitMode==="stretch"?gridH:source.height*scale;ctx.drawImage(source,(gridW-sw)/2,(gridH-sh)/2,sw,sh);const img=ctx.getImageData(0,0,gridW,gridH);const palette=paletteMode==="owned"?getOwnedPalette():quantize(img.data,maxColors);if(palette.length===0)throw new Error("В коллекции пока нет ниток. Добавьте оттенки в разделе «Мои нитки».");const counts=palette.map(()=>0);const symbols=palette.map((_,i)=>i<SYMBOLS.length?SYMBOLS[i]:`${Math.floor(i/SYMBOLS.length)+1}${SYMBOLS[i%SYMBOLS.length]}`);const next:Cell[]=[];const matchColor=createColorMatcher(palette);for(let i=0;i<img.data.length;i+=4){const match=matchColor({r:img.data[i],g:img.data[i+1],b:img.data[i+2]});const best=match?.index??0;counts[best]++;next.push({color:palette[best].hex,symbol:symbols[best]});}setCells(next);setThreads(palette.map((p,i)=>({color:p.hex,symbol:symbols[i],count:counts[i],name:p.name,code:p.code})).filter(t=>t.count>0).sort((a,b)=>b.count-a.count));setUndoHistory([]);setRedoHistory([]);setSelectedColor(palette[0]?.hex||"");}catch(e){setError(e instanceof Error?e.message:"Не удалось создать схему.");}finally{setBusy(false);}},20);}
+ function generate(){if(!source||busy)return;setBusy(true);setError("");window.setTimeout(()=>{try{const c=document.createElement("canvas");c.width=gridW;c.height=gridH;const ctx=c.getContext("2d",{willReadFrequently:true});if(!ctx)throw new Error("Браузер не смог создать рабочую область изображения.");ctx.fillStyle="#ffffff";ctx.fillRect(0,0,gridW,gridH);const scale=fitMode==="stretch"?0:fitMode==="contain"?Math.min(gridW/source.width,gridH/source.height):Math.max(gridW/source.width,gridH/source.height);const sw=fitMode==="stretch"?gridW:source.width*scale;const sh=fitMode==="stretch"?gridH:source.height*scale;ctx.drawImage(source,(gridW-sw)/2,(gridH-sh)/2,sw,sh);const img=ctx.getImageData(0,0,gridW,gridH);const palette=paletteMode==="owned"?getOwnedPalette():quantize(img.data,maxColors);if(palette.length===0)throw new Error("В коллекции пока нет ниток. Добавьте оттенки в разделе «Мои нитки».");const counts=palette.map(()=>0);const symbols=palette.map((_,i)=>i<SYMBOLS.length?SYMBOLS[i]:`${Math.floor(i/SYMBOLS.length)+1}${SYMBOLS[i%SYMBOLS.length]}`);const next:Cell[]=[];const matchColor=createColorMatcher(palette);for(let i=0;i<img.data.length;i+=4){const match=matchColor({r:img.data[i],g:img.data[i+1],b:img.data[i+2]});const best=match?.index??0;counts[best]++;next.push({color:palette[best].hex,symbol:symbols[best]});}cellsRef.current=next;setCells(next);setThreads(palette.map((p,i)=>({color:p.hex,symbol:symbols[i],count:counts[i],name:p.name,code:p.code})).filter(t=>t.count>0).sort((a,b)=>b.count-a.count));setUndoHistory([]);setRedoHistory([]);setSelectedColor(palette[0]?.hex||"");}catch(e){setError(e instanceof Error?e.message:"Не удалось создать схему.");}finally{setBusy(false);}},20);}
  const active=threads.filter(t=>t.count>0);
  function ownedMetersForColor(hex:string):number{
   try{const parsed:unknown=JSON.parse(localStorage.getItem("crossstitch-studio.threads.v1")||"[]");if(!Array.isArray(parsed))return 0;return parsed.reduce((sum:number,item:any)=>{if(typeof item?.color!=="string"||item.color.toLowerCase()!==hex.toLowerCase())return sum;const skeins=Number.isFinite(item.skeins)?Math.max(0,Number(item.skeins)):0;const remaining=Number.isFinite(item.remaining)?Math.max(0,Math.min(100,Number(item.remaining))):100;return sum+skeins*skeinLengthM*6*remaining/100;},0);}catch{return 0;}
@@ -51,25 +51,23 @@ export default function App(){
   return sourceThreads.map(thread=>({...thread,count:counts.get(thread.color)||0})).sort((a,b)=>b.count-a.count);
  }
  function beginEditStroke(){
-  setUndoHistory(previous=>[...previous,cells].slice(-50));
+  setUndoHistory(previous=>[...previous,cellsRef.current].slice(-50));
   setRedoHistory([]);
  }
  function paintCell(index:number,color:string|null){
-  setCells(previous=>{
-   if(index<0||index>=previous.length)return previous;
-   const nextColor=color||"#ffffff";
-   const nextSymbol=color?(threads.find(thread=>thread.color===color)?.symbol||""):"";
-   if(previous[index].color===nextColor&&previous[index].symbol===nextSymbol)return previous;
-   const next=previous.slice();next[index]={color:nextColor,symbol:nextSymbol};
-   setThreads(current=>recountThreads(next,current));
-   return next;
-  });
+  const previous=cellsRef.current;
+  if(index<0||index>=previous.length)return;
+  const nextColor=color||"#ffffff";
+  const nextSymbol=color?(threads.find(thread=>thread.color===color)?.symbol||""):"";
+  if(previous[index].color===nextColor&&previous[index].symbol===nextSymbol)return;
+  const next=previous.slice();next[index]={color:nextColor,symbol:nextSymbol};
+  cellsRef.current=next;cellsRef.current=next;setCells(next);setThreads(current=>recountThreads(next,current));
  }
  function undoEdit(){
   if(!undoHistory.length)return;
   const previous=undoHistory[undoHistory.length-1];
   setUndoHistory(history=>history.slice(0,-1));setRedoHistory(history=>[...history,cells].slice(-50));
-  setCells(previous);setThreads(current=>recountThreads(previous,current));
+  cellsRef.current=previous;setCells(previous);setThreads(current=>recountThreads(previous,current));
  }
  function redoEdit(){
   if(!redoHistory.length)return;
@@ -89,7 +87,7 @@ export default function App(){
  function openProject(project:SavedProject){
   setCurrentProject({id:project.id,createdAt:project.createdAt});setProjectName(project.name);
   setGridW(project.gridW);setGridH(project.gridH);setFabric(project.fabric);setMode(project.mode);
-  setFitMode(project.fitMode);setPaletteMode(project.paletteMode);setCells(project.cells);setThreads(project.threads);setUndoHistory([]);setRedoHistory([]);setEditorEnabled(false);setSelectedColor(project.threads[0]?.color||"");
+  setFitMode(project.fitMode);setPaletteMode(project.paletteMode);cellsRef.current=project.cells;setCells(project.cells);setThreads(project.threads);setUndoHistory([]);setRedoHistory([]);setEditorEnabled(false);setSelectedColor(project.threads[0]?.color||"");
   setFileUrl("");setSource(null);setFileName(project.sourceName||"Сохранённый проект");setError("");setSaveStatus("");setView("create");
  }
  function exportPdf(){
