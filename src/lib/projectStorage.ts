@@ -16,6 +16,17 @@ export type SavedProject = {
   threads: SavedThread[];
 };
 
+export type ProjectFile = {
+  format: "crossstitch-studio-project";
+  version: 1;
+  exportedAt: string;
+  project: Omit<SavedProject, "id" | "createdAt" | "updatedAt"> & {
+    id?: string;
+    createdAt?: number;
+    updatedAt?: number;
+  };
+};
+
 const DB_NAME = "crossstitch-studio";
 const STORE_NAME = "projects";
 let database: Promise<IDBDatabase> | undefined;
@@ -30,9 +41,7 @@ function openDatabase(): Promise<IDBDatabase> {
     const request = indexedDB.open(DB_NAME, 1);
     request.onupgradeneeded = () => {
       const db = request.result;
-      if (!db.objectStoreNames.contains(STORE_NAME)) {
-        db.createObjectStore(STORE_NAME, { keyPath: "id" });
-      }
+      if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: "id" });
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error ?? new Error("Не удалось открыть базу проектов."));
@@ -58,9 +67,8 @@ export async function listProjects(): Promise<SavedProject[]> {
     const request = db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).getAll();
     request.onsuccess = () => {
       const projects = (request.result as SavedProject[]).filter(project =>
-        project && typeof project.id === "string" &&
-        typeof project.name === "string" && Array.isArray(project.cells) &&
-        Array.isArray(project.threads)
+        project && typeof project.id === "string" && typeof project.name === "string" &&
+        Array.isArray(project.cells) && Array.isArray(project.threads)
       );
       resolve(projects.sort((a, b) => b.updatedAt - a.updatedAt));
     };
@@ -77,4 +85,55 @@ export async function deleteProject(id: string): Promise<void> {
     transaction.onerror = () => reject(transaction.error ?? new Error("Не удалось удалить проект."));
     transaction.onabort = () => reject(transaction.error ?? new Error("Удаление проекта отменено."));
   });
+}
+
+export function createProjectFile(project: SavedProject): ProjectFile {
+  const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...portableProject } = project;
+  return { format: "crossstitch-studio-project", version: 1, exportedAt: new Date().toISOString(), project: portableProject };
+}
+
+export function parseProjectFile(raw: unknown): SavedProject {
+  if (!raw || typeof raw !== "object") throw new Error("Файл не похож на проект CrossStitch Studio.");
+  const file = raw as Partial<ProjectFile>;
+  if (file.format !== "crossstitch-studio-project" || file.version !== 1 || !file.project || typeof file.project !== "object") {
+    throw new Error("Неизвестный формат или версия файла проекта.");
+  }
+  const p = file.project as Partial<SavedProject>;
+  const validMode = p.mode === "both" || p.mode === "color" || p.mode === "symbol";
+  const validFit = p.fitMode === "cover" || p.fitMode === "contain" || p.fitMode === "stretch";
+  const validPalette = p.paletteMode === "automatic" || p.paletteMode === "owned";
+  if (typeof p.name !== "string" || !p.name.trim() ||
+      !Number.isInteger(p.gridW) || !Number.isInteger(p.gridH) ||
+      (p.gridW as number) < 1 || (p.gridH as number) < 1 ||
+      (p.gridW as number) * (p.gridH as number) > 90000 ||
+      ![11, 14, 16, 18].includes(p.fabric as number) || !validMode || !validFit || !validPalette ||
+      !Array.isArray(p.cells) || p.cells.length !== (p.gridW as number) * (p.gridH as number) ||
+      !Array.isArray(p.threads) || p.threads.length > 200) {
+    throw new Error("В файле повреждены параметры схемы или не совпадает размер сетки.");
+  }
+  const cells = p.cells.map((cell: any) => {
+    if (!cell || typeof cell.color !== "string" || !/^#[0-9a-f]{6}$/i.test(cell.color) ||
+        typeof cell.symbol !== "string" || cell.symbol.length > 4) {
+      throw new Error("В файле обнаружены некорректные данные ячеек.");
+    }
+    return { color: cell.color.toLowerCase(), symbol: cell.symbol };
+  });
+  const threads = p.threads.map((thread: any) => {
+    if (!thread || typeof thread.color !== "string" || !/^#[0-9a-f]{6}$/i.test(thread.color) ||
+        typeof thread.symbol !== "string" || !Number.isFinite(thread.count) || thread.count < 0) {
+      throw new Error("В файле обнаружены некорректные данные палитры.");
+    }
+    return { color: thread.color.toLowerCase(), symbol: thread.symbol, count: thread.count,
+      ...(typeof thread.name === "string" ? { name: thread.name } : {}),
+      ...(typeof thread.code === "string" ? { code: thread.code } : {}) };
+  });
+  const now = Date.now();
+  return {
+    id: typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `imported-${now}`,
+    name: p.name.trim().slice(0, 100), createdAt: now, updatedAt: now,
+    sourceName: typeof p.sourceName === "string" ? p.sourceName.slice(0, 200) : "Импортированный проект",
+    gridW: p.gridW as number, gridH: p.gridH as number, fabric: p.fabric as number,
+    mode: p.mode as SavedProject["mode"], fitMode: p.fitMode as SavedProject["fitMode"],
+    paletteMode: p.paletteMode as SavedProject["paletteMode"], cells, threads
+  };
 }
