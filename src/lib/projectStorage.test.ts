@@ -81,6 +81,26 @@ describe("project file storage", () => {
     }))).toThrow("повреждены параметры");
   });
 
+  it("round-trips manual subject selection and detection preferences", () => {
+    const manualRegion = { x: 0.1, y: 0.2, w: 0.5, h: 0.6 };
+    const subjectDetections = [{ className: "cat", score: 0.94, bbox: [12, 24, 80, 90] as [number, number, number, number] }];
+    const project = makeProject({ manualRegion, subjectDetections, prioritizeSubject: false });
+    const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...portable } = project;
+    const imported = parseProjectFile(portableFile(portable));
+    expect(imported.manualRegion).toEqual(manualRegion);
+    expect(imported.subjectDetections).toEqual(subjectDetections);
+    expect(imported.prioritizeSubject).toBe(false);
+  });
+
+  it("rejects invalid normalized subject regions and malformed detections", () => {
+    const project = makeProject();
+    const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...portable } = project;
+    expect(() => parseProjectFile(portableFile({ ...portable, manualRegion: { x: 0.8, y: 0, w: 0.4, h: 0.5 } })))
+      .toThrow("повреждены параметры");
+    expect(() => parseProjectFile(portableFile({ ...portable, subjectDetections: [{ className: "cat", score: 2, bbox: [0, 0, 1, 1] }] })))
+      .toThrow("повреждены параметры");
+  });
+
   it("rejects unknown project formats and versions", () => {
     expect(() => parseProjectFile({ format: "other", version: 1, project: {} }))
       .toThrow("Неизвестный формат");

@@ -7,6 +7,9 @@ export type SavedProject = {
   updatedAt: number;
   sourceName: string;
   sourceImageDataUrl?: string;
+  manualRegion?: { x: number; y: number; w: number; h: number } | null;
+  subjectDetections?: { className: string; score: number; bbox: [number, number, number, number] }[];
+  prioritizeSubject?: boolean;
   gridW: number;
   gridH: number;
   fabric: number;
@@ -111,7 +114,7 @@ export function parseProjectFile(raw: unknown): SavedProject {
       !Number.isInteger(p.gridW) || !Number.isInteger(p.gridH) ||
       (p.gridW as number) < 1 || (p.gridH as number) < 1 ||
       (p.gridW as number) * (p.gridH as number) > 90000 ||
-      ![11, 14, 16, 18].some(value => value === p.fabric) || !validMode || !validFit || !validPalette || !validSimplify || !validSourceImage || (p.preserveDetails !== undefined && typeof p.preserveDetails !== "boolean") ||
+      ![11, 14, 16, 18].some(value => value === p.fabric) || !validMode || !validFit || !validPalette || !validSimplify || !validSourceImage || !validRegion || !validDetections || (p.prioritizeSubject !== undefined && typeof p.prioritizeSubject !== "boolean") || (p.preserveDetails !== undefined && typeof p.preserveDetails !== "boolean") ||
       !Array.isArray(p.cells) || p.cells.length !== (p.gridW as number) * (p.gridH as number) ||
       !Array.isArray(p.threads) || p.threads.length > 200) {
     throw new Error("В файле повреждены параметры схемы или не совпадает размер сетки.");
@@ -138,6 +141,9 @@ export function parseProjectFile(raw: unknown): SavedProject {
     name: p.name.trim().slice(0, 100), createdAt: now, updatedAt: now,
     sourceName: typeof p.sourceName === "string" ? p.sourceName.slice(0, 200) : "Импортированный проект",
     ...(typeof p.sourceImageDataUrl === "string" ? { sourceImageDataUrl: p.sourceImageDataUrl } : {}),
+    ...(p.manualRegion ? { manualRegion: { ...p.manualRegion } } : p.manualRegion === null ? { manualRegion: null } : {}),
+    ...(Array.isArray(p.subjectDetections) ? { subjectDetections: p.subjectDetections.map(d => ({ className: d.className, score: d.score, bbox: [...d.bbox] as [number, number, number, number] })) } : {}),
+    prioritizeSubject: p.prioritizeSubject !== false,
     gridW: p.gridW as number, gridH: p.gridH as number, fabric: p.fabric as number,
     mode: p.mode as SavedProject["mode"], fitMode: p.fitMode as SavedProject["fitMode"],
     paletteMode: p.paletteMode as SavedProject["paletteMode"], simplifyLevel: p.simplifyLevel === "simple" ? "simple" : "detailed", preserveDetails: p.preserveDetails !== false, cells, threads
