@@ -26,3 +26,9 @@ The repository includes a GitHub Actions workflow. In Settings → Pages, choose
 
 ## Color accuracy
 The current prototype builds an image-derived RGB palette. Hex values are display colors, **not verified DMC floss references**. A reviewed DMC catalog, perceptual matching, consumption estimate, hand-editing and tiled PDF pagination are planned next.
+
+
+## Product plan
+
+- [Master project specification](docs/MASTER_SPECIFICATION.md)
+- [Development roadmap and release criteria](docs/ROADMAP.md)
