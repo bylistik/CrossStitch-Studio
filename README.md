@@ -1,27 +1,28 @@
-# CrossStitch Studio
+# CrossStitch Studio 🧵
 
-A browser-based cross-stitch pattern maker. Upload an image, choose a stitch grid and palette size, preview a color/symbol chart, inspect the color legend, and export a printable PDF.
+Browser-based cross-stitch pattern maker built with React, TypeScript and Vite.
 
-## Stack
+## Features
+- Import JPG, PNG and WebP images; processing happens locally in your browser.
+- Configure stitch grid width/height, Aida count and palette size.
+- Generate a chart with color cells, symbols and a color legend.
+- Export a PDF chart and color key.
+- Responsive desktop/mobile layout.
 
-- React + TypeScript + Vite
-- Canvas-based chart rendering
-- Client-side image processing
-- PDF export with jsPDF
-
-## Development
-
+## Run locally
 ```bash
 npm install
 npm run dev
 ```
 
 ## Build
-
 ```bash
 npm run build
+npm run preview
 ```
 
-## Current prototype
+## GitHub Pages
+The repository includes a GitHub Actions workflow. In Settings → Pages, choose **GitHub Actions** as the deployment source.
 
-The first iteration focuses on image import, configurable grid dimensions, color quantization, a symbol chart, a color legend, and PDF output. DMC thread mapping is a planned improvement; generated colors should not yet be treated as verified DMC matches.
+## Color accuracy
+The current prototype builds an image-derived RGB palette. Hex values are display colors, **not verified DMC floss references**. A reviewed DMC catalog, perceptual matching, consumption estimate, hand-editing and tiled PDF pagination are planned next.
