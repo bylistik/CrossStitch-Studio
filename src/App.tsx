@@ -19,7 +19,7 @@ function getOwnedPalette(): PaletteColor[] {
   });
  } catch { return []; }
 }
-const SYMBOLS = ["●","▲","■","◆","○","△","□","◇","✚","✕","／","\\","＋","＊","⌁","⌂","⊙","⊗","⊞","⊕","∴","∵","♢","♧","♤","♡","♨","♩","♫","※","∞","∩","∪","≋","≡","≠","≤","≥","∑","π"];
+const SYMBOLS = ["A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z","0","1","2","3","4","5","6","7","8","9","@","#","%","&"];
 
 function quantize(data: Uint8ClampedArray, maxColors:number): PaletteColor[] {
   const buckets = new Map<string,{r:number;g:number;b:number;n:number}>();
@@ -89,7 +89,7 @@ export default function App(){
    const rgb=[1,3,5].map(k=>parseInt(t.color.slice(k,k+2),16));
    pdf.setFillColor(rgb[0],rgb[1],rgb[2]);pdf.rect(13,yy-4,6,6,"F");
    pdf.setTextColor(25);pdf.setFontSize(9);
-   pdf.text(`${t.symbol}   ${t.code||t.color.toUpperCase()}   ${t.name||""}   —   ${t.count.toLocaleString("en-US")} stitches`,23,yy);
+   pdf.text(`${t.symbol}   ${t.code||t.color.toUpperCase()}   —   ${t.count.toLocaleString("en-US")} stitches`,23,yy);
    yy+=8;
   });
   pdf.save("crossstitch-pattern.pdf");
