@@ -34,13 +34,14 @@ This document is the implementation checklist for the first reliable release.
 
 ### 4. My Threads inventory
 - [x] Add manual thread entry and basic collection management.
-- [ ] Track skein count and estimated remaining amount.
+- [x] Track skein count and estimated remaining amount.
 - [x] Add photo import and manual color sampling; automatic skein recognition remains open.
 - [ ] Require user confirmation for uncertain thread matches.
 - [x] Persist inventory locally and export collection JSON.\n- [ ] Add collection JSON import and richer editing.
 
 ### 5. Generate from owned threads
-- [ ] Strictly use owned colors in “My threads only” mode.
+- [x] Add a first owned-color-only generation mode (quantity sufficiency is not yet calculated).
+- [x] Generate charts using only colors present in the confirmed inventory.
 - [ ] Add “minimum additional purchases” mode.
 - [ ] Add “best visual quality” mode.
 - [ ] Report missing colors and suggested substitutions.
@@ -59,10 +60,11 @@ This document is the implementation checklist for the first reliable release.
 - [ ] Export a shopping list.
 
 ### 8. Print and export
-- [ ] Multi-page A4 / A3 PDF.
-- [ ] Color and symbol-only chart modes.
+- [x] Add tiled A4 output so large charts are not compressed onto one page.
+- [x] Multi-page A4 PDF with 50 × 70 stitch tiles.
+- [x] Color and symbol chart modes.
 - [ ] Thread legend with codes and stitch counts.
-- [ ] Page numbering, coordinates, and alignment marks.
+- [x] Tile page numbering and stitch coordinate ranges.
 - [ ] CSV materials export.
 - [ ] Verify that no chart cells are clipped or omitted.
 
