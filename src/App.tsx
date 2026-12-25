@@ -127,9 +127,17 @@ export default function App(){
       }
      }
     }
-    pdf.setDrawColor(125);pdf.setLineWidth(.18);
-    for(let x=0;x<=cols;x++)if((startX+x)%10===0||x===cols){pdf.line(ox+x*cell,oy,ox+x*cell,oy+rows*cell);}
-    for(let y=0;y<=rows;y++)if((startY+y)%10===0||y===rows){pdf.line(ox,oy+y*cell,ox+cols*cell,oy+y*cell);}
+    // Fine stitch grid, with stronger 10-stitch guides.
+    pdf.setDrawColor(205);pdf.setLineWidth(.07);
+    for(let x=0;x<=cols;x++)pdf.line(ox+x*cell,oy,ox+x*cell,oy+rows*cell);
+    for(let y=0;y<=rows;y++)pdf.line(ox,oy+y*cell,ox+cols*cell,oy+y*cell);
+    pdf.setDrawColor(95);pdf.setLineWidth(.22);
+    for(let x=0;x<=cols;x++)if((startX+x)%10===0||x===cols)pdf.line(ox+x*cell,oy,ox+x*cell,oy+rows*cell);
+    for(let y=0;y<=rows;y++)if((startY+y)%10===0||y===rows)pdf.line(ox,oy+y*cell,ox+cols*cell,oy+y*cell);
+    // Coordinate labels on every ten stitches.
+    pdf.setFont("helvetica","normal");pdf.setFontSize(6);pdf.setTextColor(65);
+    for(let x=0;x<=cols;x++)if((startX+x)%10===0)pdf.text(String(startX+x),ox+x*cell,oy-2,{align:"center"});
+    for(let y=0;y<=rows;y++)if((startY+y)%10===0)pdf.text(String(startY+y),ox-3,oy+y*cell+1,{align:"right"});
    }
   }
   pdf.addPage();pageNumber++;
@@ -154,8 +162,52 @@ export default function App(){
  <section className="panel result"><div className="result-head"><div className="panel-title"><span>03</span><h2>Предпросмотр схемы</h2></div>{cells.length>0&&<button className="export" onClick={exportPdf}><Download size={16}/> PDF</button>}</div>{cells.length===0?<div className="empty"><div className="empty-art"><ImageIcon size={34}/><Grid3X3 size={26}/></div><h3>Здесь появится ваша схема</h3><p>Загрузите изображение и нажмите «Создать схему», чтобы увидеть результат.</p></div>:<><div className="tabs"><button className={tab==="chart"?"selected":""} onClick={()=>setTab("chart")}>Символьная схема</button><button className={tab==="preview"?"selected":""} onClick={()=>setTab("preview")}>Цветной вид</button><div className="mode-toggle">{(["both","color","symbol"] as const).map(v=><button className={mode===v?"on":""} onClick={()=>setMode(v)} key={v}>{v==="both"?"Оба":v==="color"?"Цвет":"Символ"}</button>)}</div></div><div className="editor-toolbar"><div className="editor-tools"><button className={editorEnabled?"on":""} onClick={()=>setEditorEnabled(value=>!value)}><Pencil size={14}/>{editorEnabled?"Редактор включён":"Редактировать"}</button><button disabled={!editorEnabled} className={editorEnabled&&selectedColor===""?"on":""} onClick={()=>setSelectedColor("")}><Eraser size={14}/> Ластик</button><button disabled={!undoHistory.length} onClick={undoEdit} title="Отменить"><Undo2 size={15}/> Отменить</button><button disabled={!redoHistory.length} onClick={redoEdit} title="Повторить"><Redo2 size={15}/> Повторить</button></div><div className="zoom-controls" aria-label="Масштаб схемы"><button disabled={zoom<=0.5} onClick={()=>setZoom(value=>Math.max(0.5,+(value-0.25).toFixed(2)))} aria-label="Уменьшить масштаб">−</button><span>{Math.round(zoom*100)}%</span><button disabled={zoom>=4} onClick={()=>setZoom(value=>Math.min(4,+(value+0.25).toFixed(2)))} aria-label="Увеличить масштаб">+</button><button onClick={()=>setZoom(1)}>Сбросить</button></div><div className="editor-colors">{threads.map(thread=><button key={thread.color} className={selectedColor===thread.color?"chosen":""} style={{background:thread.color}} title={thread.code||thread.color} aria-label={"Выбрать цвет "+(thread.code||thread.color)} disabled={!editorEnabled} onClick={()=>setSelectedColor(thread.color)}/>)}</div><small>{editorEnabled?"Выберите цвет и нажимайте или проводите по клеткам.":"Включите редактор, чтобы менять отдельные крестики."}</small></div><div className="chart-wrap"><ChartCanvas cells={cells} width={gridW} height={gridH} mode={tab==="preview"?"color":mode} editorEnabled={editorEnabled} onStrokeStart={beginEditStroke} onPaint={paintCell} selectedColor={selectedColor} zoom={zoom}/></div><div className="chart-meta"><span>{gridW} × {gridH} крестиков</span><span>{active.length} цветов</span><span>{(gridW*gridH).toLocaleString("ru-RU")} крестиков всего</span></div><div className="legend"><div className="legend-head"><h3>Палитра схемы</h3><span>{active.length} оттенков</span></div><div className="thread-list">{active.map((t,i)=><div className="thread" key={t.color}><i style={{background:t.color}}/><b>{t.symbol}</b><code>{t.code||t.color.toUpperCase()}</code><span>{t.count.toLocaleString("ru-RU")} кр.</span></div>)}</div></div><section className="materials-panel"><div className="legend-head"><h3>Оценка расхода мулине</h3><span>Приблизительно</span></div><div className="materials-settings"><label>Сложений нити<input type="number" min="1" max="6" value={strands} onChange={e=>setStrands(Math.max(1,Math.min(6,Number(e.target.value)||1)))}/></label><label>См на стежок для одного сложения<input type="number" min="0.1" max="10" step="0.1" value={cmPerStitch} onChange={e=>setCmPerStitch(Math.max(0.1,Math.min(10,Number(e.target.value)||0.1)))}/></label><label>Длина одного мотка (м)<input type="number" min="1" max="20" step="0.5" value={skeinLengthM} onChange={e=>setSkeinLengthM(Math.max(1,Math.min(20,Number(e.target.value)||1)))}/></label></div><div className="materials-list">{materialRows.map(t=><div className="material-row" key={t.color}><i style={{background:t.color}}/><strong>{t.code||t.color.toUpperCase()}</strong><span>Нужно: {t.requiredSkeins.toFixed(2)} мот.</span><span>Есть: {t.availableSkeins.toFixed(2)} мот.</span>{t.shortageMeters>0?<b className="shortage">Не хватает: {(t.shortageMeters/(skeinLengthM*6)).toFixed(2)} мот.</b>:<b className="enough">Достаточно</b>}</div>)}</div><p className="inventory-note">Это оценка, а не гарантия расхода. Уточняйте длину нити на стежок под свою технику и натяжение. Запас учитывается по цветам, которые точно совпадают с HEX в коллекции.</p></section></>}</section></div>
  </> }<footer><span>© 2026 CrossStitch Studio</span><span>Создано для тех, кто вышивает с душой</span></footer></main></div>
 }
-function ChartCanvas({cells,width,height,mode,editorEnabled,onStrokeStart,onPaint,selectedColor,zoom}:{cells:Cell[];width:number;height:number;mode:"both"|"color"|"symbol";editorEnabled:boolean;onStrokeStart:()=>void;onPaint:(index:number,color:string|null)=>void;selectedColor:string;zoom:number}){const ref=useRef<HTMLCanvasElement>(null);const painting=useRef(false);useEffect(()=>{const c=ref.current;if(!c||!cells.length)return;const scale= Math.max(2,Math.min(14,Math.floor(900/width)));c.width=width*scale;c.height=height*scale;const ctx=c.getContext("2d")!;cells.forEach((cell,i)=>{const x=i%width,y=Math.floor(i/width);ctx.fillStyle=cell.color;ctx.fillRect(x*scale,y*scale,scale,scale);if(mode!=="color"&&scale>=7){const n=parseInt(cell.color.slice(1),16),r=n>>16&255,g=n>>8&255,b=n&255;ctx.fillStyle=(r*299+g*587+b*114)/1000>145?"#222":"#fff";ctx.font=`bold ${Math.max(6,scale*.65)}px Arial`;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(cell.symbol,x*scale+scale/2,y*scale+scale/2);}});ctx.strokeStyle="rgba(45,48,42,.22)";ctx.lineWidth=.5;for(let x=0;x<=width;x+=10){ctx.beginPath();ctx.moveTo(x*scale,0);ctx.lineTo(x*scale,height*scale);ctx.stroke();}for(let y=0;y<=height;y+=10){ctx.beginPath();ctx.moveTo(0,y*scale);ctx.lineTo(width*scale,y*scale);ctx.stroke();}},[cells,width,height,mode]);function cellAt(event:PointerEvent<HTMLCanvasElement>){const canvas=ref.current;if(!canvas)return -1;const rect=canvas.getBoundingClientRect();const x=Math.floor((event.clientX-rect.left)/rect.width*width);const y=Math.floor((event.clientY-rect.top)/rect.height*height);return x>=0&&x<width&&y>=0&&y<height?y*width+x:-1;}
+function ChartCanvas({cells,width,height,mode,editorEnabled,onStrokeStart,onPaint,selectedColor,zoom}:{cells:Cell[];width:number;height:number;mode:"both"|"color"|"symbol";editorEnabled:boolean;onStrokeStart:()=>void;onPaint:(index:number,color:string|null)=>void;selectedColor:string;zoom:number}){
+ const ref=useRef<HTMLCanvasElement>(null);
+ const painting=useRef(false);
+ const cellScale=Math.max(4,Math.min(14,Math.floor(1000/width)));
+ const leftPad=42,topPad=26,rightPad=8,bottomPad=8;
+ useEffect(()=>{
+  const canvas=ref.current;if(!canvas||!cells.length)return;
+  const scale=cellScale;
+  canvas.width=leftPad+width*scale+rightPad;
+  canvas.height=topPad+height*scale+bottomPad;
+  const ctx=canvas.getContext("2d");if(!ctx)return;
+  ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);
+  cells.forEach((cell,i)=>{
+   const x=i%width,y=Math.floor(i/width),px=leftPad+x*scale,py=topPad+y*scale;
+   ctx.fillStyle=cell.color;ctx.fillRect(px,py,scale,scale);
+   if(mode!=="color"&&cell.symbol&&scale>=5){
+    const n=parseInt(cell.color.slice(1),16),r=n>>16&255,g=n>>8&255,b=n&255;
+    ctx.fillStyle=(r*299+g*587+b*114)/1000>145?"#20251e":"#fff";
+    ctx.font="bold "+Math.max(5,scale*.62)+"px Arial";
+    ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText(cell.symbol,px+scale/2,py+scale/2,scale*.9);
+   }
+  });
+  // Every stitch gets a fine line.
+  ctx.strokeStyle="#c7c9c2";ctx.lineWidth=.55;
+  for(let x=0;x<=width;x++){const px=leftPad+x*scale;ctx.beginPath();ctx.moveTo(px,topPad);ctx.lineTo(px,topPad+height*scale);ctx.stroke();}
+  for(let y=0;y<=height;y++){const py=topPad+y*scale;ctx.beginPath();ctx.moveTo(leftPad,py);ctx.lineTo(leftPad+width*scale,py);ctx.stroke();}
+  // Stronger guides and labels every ten stitches.
+  ctx.strokeStyle="#52584f";ctx.lineWidth=1.25;
+  for(let x=0;x<=width;x+=10){const px=leftPad+x*scale;ctx.beginPath();ctx.moveTo(px,topPad);ctx.lineTo(px,topPad+height*scale);ctx.stroke();}
+  for(let y=0;y<=height;y+=10){const py=topPad+y*scale;ctx.beginPath();ctx.moveTo(leftPad,py);ctx.lineTo(leftPad+width*scale,py);ctx.stroke();}
+  ctx.fillStyle="#30362e";ctx.font="12px Arial";ctx.textAlign="center";ctx.textBaseline="middle";
+  for(let x=0;x<=width;x+=10)ctx.fillText(String(x),leftPad+x*scale,12);
+  ctx.textAlign="right";
+  for(let y=0;y<=height;y+=10)ctx.fillText(String(y),leftPad-7,topPad+y*scale);
+ },[cells,width,height,mode,cellScale]);
+ function cellAt(event:PointerEvent<HTMLCanvasElement>){
+  const canvas=ref.current;if(!canvas)return -1;
+  const rect=canvas.getBoundingClientRect();
+  const px=(event.clientX-rect.left)/rect.width*canvas.width-leftPad;
+  const py=(event.clientY-rect.top)/rect.height*canvas.height-topPad;
+  const x=Math.floor(px/cellScale),y=Math.floor(py/cellScale);
+  return x>=0&&x<width&&y>=0&&y<height?y*width+x:-1;
+ }
  function start(event:PointerEvent<HTMLCanvasElement>){if(!editorEnabled)return;event.preventDefault();painting.current=true;event.currentTarget.setPointerCapture(event.pointerId);onStrokeStart();const index=cellAt(event);if(index>=0)onPaint(index,selectedColor||null);}
  function move(event:PointerEvent<HTMLCanvasElement>){if(!editorEnabled||!painting.current)return;event.preventDefault();const index=cellAt(event);if(index>=0)onPaint(index,selectedColor||null);}
  function stop(){painting.current=false;}
- return <canvas ref={ref} style={{width:`${zoom*100}%`,maxWidth:zoom===1?"100%":"none",height:"auto"}} className={editorEnabled?"chart-render chart-editable":"chart-render"} onPointerDown={start} onPointerMove={move} onPointerUp={stop} onPointerCancel={stop} aria-label="Схема вышивки. В режиме редактора можно раскрашивать клетки"/>}
+ return <canvas ref={ref} style={{width:`${zoom*100}%`,maxWidth:zoom===1?"100%":"none",height:"auto"}} className={editorEnabled?"chart-render chart-editable":"chart-render"} onPointerDown={start} onPointerMove={move} onPointerUp={stop} onPointerCancel={stop} aria-label="Схема вышивки с координатами, сеткой крестиков и режимом редактирования"/>;
+}
