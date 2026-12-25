@@ -9,6 +9,7 @@ Browser-based cross-stitch pattern maker built with React, TypeScript and Vite.
 - Export large charts as tiled, multi-page A4 PDFs with a separate color legend.
 - Maintain a local thread inventory with photo-based color sampling, editable stock, JSON import/export, and CSV export.
 - Generate charts using only colors recorded in the personal thread inventory.
+- Save projects locally in IndexedDB and reopen them from the project library.
 - Maintain a local thread inventory with manual entries and photo-based color sampling.
 - Choose image contain, crop, or stretch behavior before generating a chart.
 - Perceptual CIE Lab color matching for assigning pixels to the generated palette.
